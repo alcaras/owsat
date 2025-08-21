@@ -1,0 +1,29 @@
+# Old World Save Analysis Tool - Python Dependencies
+
+# Core dependencies
+lxml>=4.9.0          # XML parsing
+pandas>=2.0.0        # Data analysis and manipulation
+click>=8.1.0         # CLI interface
+jinja2>=3.1.0        # HTML templating
+
+# Visualization
+plotly>=5.14.0       # Interactive charts
+matplotlib>=3.7.0    # Static charts
+seaborn>=0.12.0      # Statistical visualizations
+
+# Data processing
+numpy>=1.24.0        # Numerical operations
+python-dateutil>=2.8.0  # Date handling
+
+# Export formats
+openpyxl>=3.1.0      # Excel export
+tabulate>=0.9.0      # Table formatting
+
+# Development & Testing
+pytest>=7.3.0        # Testing framework
+pytest-cov>=4.0.0    # Test coverage
+black>=23.0.0        # Code formatting
+pylint>=2.17.0       # Code linting
+
+# Optional performance improvements
+lxml[html_clean]     # HTML cleaning utilities

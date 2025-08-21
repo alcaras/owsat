@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Old World Save Analysis Tool</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>⚔️ Old World Save Analysis Tool</h1>
+            <p>Upload your save file to get detailed game insights</p>
+        </div>
+
+        <div class="upload-section">
+            <div class="upload-area" id="uploadArea">
+                <h3>📁 Drop your save file here</h3>
+                <p>Supports .zip and .xml files</p>
+                <button class="btn">Choose File</button>
+                <input type="file" id="fileInput" accept=".zip,.xml">
+            </div>
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Analyzing your save file...</p>
+            </div>
+        </div>
+
+        <div class="results" id="results">
+            <!-- Results will be inserted here -->
+        </div>
+    </div>
+
+    <!-- Refactored JavaScript modules -->
+    <script src="js/parser.js"></script>
+    <script src="js/visualizations.js"></script>
+    <script src="js/improvements.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

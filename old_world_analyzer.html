@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Old World Save Analyzer</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .upload-section {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 60px 20px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            background: #f8f9ff;
+        }
+
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+        }
+
+        .upload-area.dragover {
+            background: #e8ebff;
+            border-color: #764ba2;
+        }
+
+        .upload-area h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 1.5em;
+        }
+
+        .upload-area p {
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results {
+            display: none;
+        }
+
+        .results.active {
+            display: block;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-box h3 {
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+
+        .stat-box p {
+            opacity: 0.9;
+            font-size: 0.9em;
+        }
+
+        .player-comparison {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-top: 20px;
+        }
+
+        .player-card {
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid #e0e0e0;
+        }
+
+        .player-card.player-0 {
+            background: linear-gradient(135deg, #ff6b6b15 0%, #ff6b6b05 100%);
+            border-color: #ff6b6b;
+        }
+
+        .player-card.player-1 {
+            background: linear-gradient(135deg, #4ecdc415 0%, #4ecdc405 100%);
+            border-color: #4ecdc4;
+        }
+
+        .player-card h3 {
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .player-card.player-0 h3 {
+            color: #ff6b6b;
+        }
+
+        .player-card.player-1 h3 {
+            color: #4ecdc4;
+        }
+
+        .tech-list, .improvement-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .tech-list li, .improvement-list li {
+            padding: 8px 12px;
+            margin: 5px 0;
+            background: #f5f5f5;
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin: 20px 0;
+        }
+
+        .insight-box {
+            background: #fffbf0;
+            border-left: 4px solid #ffa500;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+
+        .insight-box h4 {
+            color: #ff8c00;
+            margin-bottom: 10px;
+        }
+
+        .error {
+            background: #fee;
+            border-left: 4px solid #f44;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            color: #800;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        th {
+            background: #f5f5f5;
+            font-weight: 600;
+        }
+
+        .tech-diff {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            margin-left: 10px;
+        }
+
+        .tech-unique {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .tech-common {
+            background: #d4edda;
+            color: #155724;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>⚔️ Old World Save Analyzer</h1>
+            <p>Upload your save file to get detailed game insights</p>
+        </div>
+
+        <div class="upload-section">
+            <div class="upload-area" id="uploadArea">
+                <h3>📁 Drop your save file here</h3>
+                <p>Supports .zip and .xml files</p>
+                <button class="btn">Choose File</button>
+                <input type="file" id="fileInput" accept=".zip,.xml">
+            </div>
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Analyzing your save file...</p>
+            </div>
+        </div>
+
+        <div class="results" id="results">
+            <!-- Results will be inserted here -->
+        </div>
+    </div>
+
+    <script>
+        // File upload handling
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const loading = document.getElementById('loading');
+        const results = document.getElementById('results');
+
+        uploadArea.addEventListener('click', () => fileInput.click());
+        
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            handleFile(e.dataTransfer.files[0]);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            handleFile(e.target.files[0]);
+        });
+
+        async function handleFile(file) {
+            if (!file) return;
+            
+            loading.classList.add('active');
+            uploadArea.style.display = 'none';
+            
+            try {
+                let xmlContent;
+                
+                if (file.name.endsWith('.zip')) {
+                    // Handle ZIP file
+                    const zip = await JSZip.loadAsync(file);
+                    const xmlFile = Object.keys(zip.files).find(name => name.endsWith('.xml'));
+                    if (!xmlFile) {
+                        throw new Error('No XML file found in ZIP');
+                    }
+                    xmlContent = await zip.files[xmlFile].async('string');
+                } else if (file.name.endsWith('.xml')) {
+                    // Handle XML file directly
+                    xmlContent = await file.text();
+                } else {
+                    throw new Error('Unsupported file type');
+                }
+                
+                const gameData = parseXML(xmlContent);
+                displayResults(gameData);
+                
+            } catch (error) {
+                console.error('Error processing file:', error);
+                results.innerHTML = `<div class="error">Error: ${error.message}</div>`;
+                results.classList.add('active');
+            } finally {
+                loading.classList.remove('active');
+            }
+        }
+
+        function parseXML(xmlString) {
+            const parser = new DOMParser();
+            const xmlDoc = parser.parseFromString(xmlString, 'text/xml');
+            
+            const data = {
+                game: {},
+                players: [],
+                cities: [],
+                units: [],
+                improvements: {},
+                techs: {}
+            };
+            
+            // Parse game info
+            const gameNode = xmlDoc.querySelector('Game');
+            if (gameNode) {
+                data.game.turn = gameNode.querySelector('Turn')?.textContent || '0';
+                data.game.mode = gameNode.querySelector('zMode')?.textContent || 'Unknown';
+                data.game.mapSize = gameNode.querySelector('MapSize')?.textContent || 'Unknown';
+            }
+            
+            // Parse players
+            const playerNodes = xmlDoc.querySelectorAll('Root > Player');
+            const humanNodes = xmlDoc.querySelectorAll('Humans > *');
+            const humanIndices = [];
+            humanNodes.forEach((node, i) => {
+                if (node.textContent === '1') humanIndices.push(i);
+            });
+            
+            playerNodes.forEach((player, index) => {
+                if (index > 1) return; // Only process first 2 players
+                
+                const playerData = {
+                    id: index,
+                    isHuman: humanIndices.includes(index),
+                    name: `Player ${index}`,
+                    techs: [],
+                    currentTech: player.querySelector('TechResearching')?.textContent || null,
+                    resources: {},
+                    legitimacy: parseInt(player.querySelector('Legitimacy')?.textContent || '0'),
+                    cities: 0,
+                    units: 0,
+                    improvements: {}
+                };
+                
+                // Get completed techs
+                const techCount = player.querySelector('TechCount');
+                if (techCount) {
+                    Array.from(techCount.children).forEach(tech => {
+                        if (tech.textContent === '1') {
+                            playerData.techs.push(tech.tagName);
+                        }
+                    });
+                }
+                
+                // Get resources
+                const yields = player.querySelector('YieldStockpile');
+                if (yields) {
+                    Array.from(yields.children).forEach(yield => {
+                        const name = yield.tagName.replace('YIELD_', '');
+                        playerData.resources[name] = parseInt(yield.textContent || '0');
+                    });
+                }
+                
+                data.players.push(playerData);
+            });
+            
+            // Parse cities and map to players
+            const cityNodes = xmlDoc.querySelectorAll('Root > City');
+            const cityToPlayer = {};
+            
+            cityNodes.forEach((city, index) => {
+                const firstPlayer = city.querySelector('FirstPlayer')?.textContent;
+                if (firstPlayer) {
+                    const playerId = parseInt(firstPlayer);
+                    cityToPlayer[index] = playerId;
+                    
+                    const cityData = {
+                        id: index,
+                        player: playerId,
+                        name: city.querySelector('NameType')?.textContent?.replace('CITYNAME_', '') || `City ${index}`,
+                        population: parseInt(city.querySelector('Citizens')?.textContent || '0')
+                    };
+                    
+                    data.cities.push(cityData);
+                    
+                    if (playerId < 2) {
+                        data.players[playerId].cities++;
+                    }
+                }
+            });
+            
+            // Parse units
+            const unitNodes = xmlDoc.querySelectorAll('Root > Unit');
+            const unitCounts = {};
+            
+            unitNodes.forEach(unit => {
+                const playerId = parseInt(unit.querySelector('miPlayer')?.textContent || '-1');
+                const unitType = unit.querySelector('zType')?.textContent || 'Unknown';
+                
+                if (playerId >= 0 && playerId < 2) {
+                    data.players[playerId].units++;
+                    if (!unitCounts[playerId]) unitCounts[playerId] = {};
+                    unitCounts[playerId][unitType] = (unitCounts[playerId][unitType] || 0) + 1;
+                }
+            });
+            
+            // Parse improvements from tiles
+            const tileNodes = xmlDoc.querySelectorAll('Root > Tile');
+            
+            tileNodes.forEach(tile => {
+                const improvement = tile.querySelector('Improvement')?.textContent;
+                const cityTerritory = tile.querySelector('CityTerritory')?.textContent;
+                
+                if (improvement && cityTerritory && 
+                    !improvement.includes('RUINS') && 
+                    !improvement.includes('SETTLEMENT') && 
+                    !improvement.includes('ANCIENT')) {
+                    
+                    const cityId = parseInt(cityTerritory);
+                    if (cityToPlayer[cityId] !== undefined) {
+                        const playerId = cityToPlayer[cityId];
+                        if (playerId < 2) {
+                            if (!data.players[playerId].improvements[improvement]) {
+                                data.players[playerId].improvements[improvement] = 0;
+                            }
+                            data.players[playerId].improvements[improvement]++;
+                        }
+                    }
+                }
+            });
+            
+            return data;
+        }
+
+        function displayResults(data) {
+            let html = '';
+            
+            // Game Overview
+            html += `
+                <div class="card">
+                    <h2>🎮 Game Overview</h2>
+                    <div class="stats-grid">
+                        <div class="stat-box">
+                            <h3>${data.game.turn}</h3>
+                            <p>Current Turn</p>
+                        </div>
+                        <div class="stat-box">
+                            <h3>${data.players.filter(p => p.isHuman).length}</h3>
+                            <p>Human Players</p>
+                        </div>
+                        <div class="stat-box">
+                            <h3>${data.cities.length}</h3>
+                            <p>Total Cities</p>
+                        </div>
+                        <div class="stat-box">
+                            <h3>${data.game.mapSize.replace('MAPSIZE_', '')}</h3>
+                            <p>Map Size</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Player Comparison
+            if (data.players.length >= 2) {
+                const p0 = data.players[0];
+                const p1 = data.players[1];
+                
+                html += `
+                    <div class="card">
+                        <h2>👥 Player Comparison</h2>
+                        <div class="player-comparison">
+                            <div class="player-card player-0">
+                                <h3>Player 1 ${p0.isHuman ? '(Human)' : '(AI)'}</h3>
+                                <p><strong>Cities:</strong> ${p0.cities}</p>
+                                <p><strong>Units:</strong> ${p0.units}</p>
+                                <p><strong>Legitimacy:</strong> ${p0.legitimacy}</p>
+                                <p><strong>Technologies:</strong> ${p0.techs.length}</p>
+                                <p><strong>Researching:</strong> ${formatTechName(p0.currentTech)}</p>
+                            </div>
+                            <div class="player-card player-1">
+                                <h3>Player 2 ${p1.isHuman ? '(Human)' : '(AI)'}</h3>
+                                <p><strong>Cities:</strong> ${p1.cities}</p>
+                                <p><strong>Units:</strong> ${p1.units}</p>
+                                <p><strong>Legitimacy:</strong> ${p1.legitimacy}</p>
+                                <p><strong>Technologies:</strong> ${p1.techs.length}</p>
+                                <p><strong>Researching:</strong> ${formatTechName(p1.currentTech)}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                // Technology Comparison
+                html += `
+                    <div class="card">
+                        <h2>🔬 Technology Comparison</h2>
+                        ${createTechComparison(p0, p1)}
+                    </div>
+                `;
+                
+                // Improvements Comparison
+                html += `
+                    <div class="card">
+                        <h2>🔨 Improvements Comparison</h2>
+                        ${createImprovementComparison(p0, p1)}
+                    </div>
+                `;
+                
+                // Resources Chart
+                html += `
+                    <div class="card">
+                        <h2>💰 Resource Comparison</h2>
+                        <div class="chart-container">
+                            <canvas id="resourceChart"></canvas>
+                        </div>
+                    </div>
+                `;
+                
+                // Key Insights
+                html += `
+                    <div class="card">
+                        <h2>💡 Key Insights</h2>
+                        ${generateInsights(data)}
+                    </div>
+                `;
+            }
+            
+            results.innerHTML = html;
+            results.classList.add('active');
+            
+            // Create charts
+            if (data.players.length >= 2) {
+                createResourceChart(data.players[0], data.players[1]);
+            }
+        }
+
+        function formatTechName(tech) {
+            if (!tech) return 'None';
+            return tech.replace('TECH_', '').replace(/_/g, ' ')
+                      .toLowerCase()
+                      .replace(/\b\w/g, l => l.toUpperCase());
+        }
+
+        function formatImprovementName(imp) {
+            return imp.replace('IMPROVEMENT_', '').replace(/_/g, ' ')
+                     .toLowerCase()
+                     .replace(/\b\w/g, l => l.toUpperCase());
+        }
+
+        function createTechComparison(p0, p1) {
+            const maxTechs = Math.max(p0.techs.length, p1.techs.length);
+            const p0Set = new Set(p0.techs);
+            const p1Set = new Set(p1.techs);
+            
+            let html = '<table>';
+            html += '<thead><tr><th>Player 1</th><th>Player 2</th></tr></thead>';
+            html += '<tbody>';
+            
+            for (let i = 0; i < maxTechs; i++) {
+                const tech0 = p0.techs[i] || '-';
+                const tech1 = p1.techs[i] || '-';
+                
+                let tech0Display = tech0 === '-' ? '-' : formatTechName(tech0);
+                let tech1Display = tech1 === '-' ? '-' : formatTechName(tech1);
+                
+                if (tech0 !== '-' && !p1Set.has(tech0)) {
+                    tech0Display += '<span class="tech-diff tech-unique">Unique</span>';
+                }
+                if (tech1 !== '-' && !p0Set.has(tech1)) {
+                    tech1Display += '<span class="tech-diff tech-unique">Unique</span>';
+                }
+                
+                html += `<tr><td>${tech0Display}</td><td>${tech1Display}</td></tr>`;
+            }
+            
+            html += '</tbody></table>';
+            return html;
+        }
+
+        function createImprovementComparison(p0, p1) {
+            const allImps = new Set([
+                ...Object.keys(p0.improvements),
+                ...Object.keys(p1.improvements)
+            ]);
+            
+            if (allImps.size === 0) {
+                return '<p>No improvements found</p>';
+            }
+            
+            let html = '<table>';
+            html += '<thead><tr><th>Improvement Type</th><th>Player 1</th><th>Player 2</th></tr></thead>';
+            html += '<tbody>';
+            
+            const sortedImps = Array.from(allImps).sort();
+            sortedImps.forEach(imp => {
+                const count0 = p0.improvements[imp] || 0;
+                const count1 = p1.improvements[imp] || 0;
+                html += `<tr>
+                    <td>${formatImprovementName(imp)}</td>
+                    <td>${count0 || '-'}</td>
+                    <td>${count1 || '-'}</td>
+                </tr>`;
+            });
+            
+            const total0 = Object.values(p0.improvements).reduce((a, b) => a + b, 0);
+            const total1 = Object.values(p1.improvements).reduce((a, b) => a + b, 0);
+            
+            html += `<tr style="font-weight: bold;">
+                <td>TOTAL</td>
+                <td>${total0}</td>
+                <td>${total1}</td>
+            </tr>`;
+            
+            html += '</tbody></table>';
+            return html;
+        }
+
+        function createResourceChart(p0, p1) {
+            const ctx = document.getElementById('resourceChart').getContext('2d');
+            
+            const resourceNames = new Set([
+                ...Object.keys(p0.resources),
+                ...Object.keys(p1.resources)
+            ]);
+            
+            const labels = Array.from(resourceNames).sort();
+            const data0 = labels.map(r => p0.resources[r] || 0);
+            const data1 = labels.map(r => p1.resources[r] || 0);
+            
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Player 1',
+                            data: data0,
+                            backgroundColor: 'rgba(255, 107, 107, 0.8)',
+                            borderColor: 'rgba(255, 107, 107, 1)',
+                            borderWidth: 1
+                        },
+                        {
+                            label: 'Player 2',
+                            data: data1,
+                            backgroundColor: 'rgba(78, 205, 196, 0.8)',
+                            borderColor: 'rgba(78, 205, 196, 1)',
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        function generateInsights(data) {
+            const insights = [];
+            
+            if (data.players.length >= 2) {
+                const p0 = data.players[0];
+                const p1 = data.players[1];
+                
+                // Tech comparison
+                if (p0.techs.length > p1.techs.length) {
+                    insights.push(`Player 1 leads in technology with ${p0.techs.length} vs ${p1.techs.length} techs`);
+                } else if (p1.techs.length > p0.techs.length) {
+                    insights.push(`Player 2 leads in technology with ${p1.techs.length} vs ${p0.techs.length} techs`);
+                }
+                
+                // City comparison
+                if (p0.cities > p1.cities) {
+                    insights.push(`Player 1 has more cities: ${p0.cities} vs ${p1.cities}`);
+                } else if (p1.cities > p0.cities) {
+                    insights.push(`Player 2 has more cities: ${p1.cities} vs ${p0.cities}`);
+                }
+                
+                // Improvement comparison
+                const imp0 = Object.values(p0.improvements).reduce((a, b) => a + b, 0);
+                const imp1 = Object.values(p1.improvements).reduce((a, b) => a + b, 0);
+                
+                if (imp0 > imp1) {
+                    insights.push(`Player 1 has more improvements: ${imp0} vs ${imp1}`);
+                } else if (imp1 > imp0) {
+                    insights.push(`Player 2 has more improvements: ${imp1} vs ${imp0}`);
+                }
+                
+                // Resource totals
+                const res0 = Object.values(p0.resources).reduce((a, b) => a + b, 0);
+                const res1 = Object.values(p1.resources).reduce((a, b) => a + b, 0);
+                
+                if (res0 > res1) {
+                    insights.push(`Player 1 has ${Math.round(res0/res1 * 10) / 10}x more total resources`);
+                } else if (res1 > res0) {
+                    insights.push(`Player 2 has ${Math.round(res1/res0 * 10) / 10}x more total resources`);
+                }
+            }
+            
+            if (insights.length === 0) {
+                insights.push('Upload a save file to see detailed analysis');
+            }
+            
+            return insights.map(i => `
+                <div class="insight-box">
+                    <p>• ${i}</p>
+                </div>
+            `).join('');
+        }
+    </script>
+</body>
+</html>

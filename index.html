@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Old World Save Analysis Tool</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Core modules -->
+    <script src="js/core/parser.js"></script>
+    <script src="js/core/dataStore.js"></script>
+    <script src="js/core/eventBus.js"></script>
+    
+    <!-- Analyzers -->
+    <script src="js/analyzers/military.js"></script>
+    <script src="js/analyzers/economy.js"></script>
+    <script src="js/analyzers/diplomacy.js"></script>
+    
+    <!-- Components -->
+    <script src="js/components/playerCard.js"></script>
+    <script src="js/bonusCardData.js"></script>
+    <script src="js/visualizations.js"></script>
+    <script src="js/visualizations/charts.js"></script>
+    <script src="js/improvements.js"></script>
+    <script src="js/app.js"></script>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>⚔️ Old World Save Analysis Tool</h1>
+            <p>Upload your save file to get detailed game insights</p>
+            <p style="font-size: 0.9em; color: #c9b59b; font-style: italic;">
+                ⚠️ Only works for saves with 1-2 human players
+            </p>
+        </div>
+
+        <div class="upload-section">
+            <div class="upload-area" id="uploadArea">
+                <h3>📁 Drop your save file here</h3>
+                <p>Supports .zip and .xml files</p>
+                <button class="btn">Choose File</button>
+                <input type="file" id="fileInput" accept=".zip,.xml">
+            </div>
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Analyzing your save file...</p>
+            </div>
+        </div>
+
+        <div class="results" id="results">
+            <!-- Results will be inserted here -->
+        </div>
+    </div>
+
+    <!-- All JavaScript logic is now in the modular files loaded above -->
+</body>
+</html>

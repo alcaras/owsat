@@ -1,0 +1,41 @@
+# Save files
+saves/
+extracted-saves/
+
+# Game files
+XML/
+Source/
+
+# Python environments
+venv/
+env/
+*.pyc
+__pycache__/
+.Python
+
+# Old script versions
+*_old.py
+*_backup.py
+test_*.py
+debug_*.py
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Output files
+output/
+*.html.bak
+report_*.html
+
+# Temporary files
+*.tmp
+*.temp
+.cache/
