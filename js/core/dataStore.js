@@ -58,7 +58,8 @@ class DataStore {
             this.wonderHistory = parserData.wonderHistory || [];
             this.eventHistory = parserData.eventHistory || [];
         }
-        this.yieldHistory = parserData.turnData || parserData.yieldHistory || [];
+        // Convert turnData format to yieldHistory format for charts
+        this.yieldHistory = this._convertTurnDataToYieldHistory(parserData.turnData || parserData.yieldHistory || []);
         
         // Compute derived data
         this._computeDerivedData();
@@ -386,6 +387,48 @@ class DataStore {
                 }
                 return b.cultureLevel - a.cultureLevel;
             });
+    }
+
+    /**
+     * Convert turnData format {resource: {turn: value}} to yieldHistory format [{turn, player, resource}]
+     */
+    _convertTurnDataToYieldHistory(turnData) {
+        if (Array.isArray(turnData)) {
+            return turnData; // Already in correct format
+        }
+        
+        const yieldHistory = [];
+        
+        if (turnData && typeof turnData === 'object') {
+            // Get all resources and turns
+            const resources = Object.keys(turnData);
+            const allTurns = new Set();
+            
+            // Collect all turns from all resources
+            resources.forEach(resource => {
+                if (turnData[resource] && typeof turnData[resource] === 'object') {
+                    Object.keys(turnData[resource]).forEach(turn => {
+                        allTurns.add(parseInt(turn));
+                    });
+                }
+            });
+            
+            // Create entries for each turn/resource combination
+            // Note: We don't have per-player turn data, so we'll create entries for player 0
+            // This is a limitation of the current data format
+            Array.from(allTurns).sort((a, b) => a - b).forEach(turn => {
+                const entry = { turn, player: 0 };
+                
+                resources.forEach(resource => {
+                    const value = turnData[resource] && turnData[resource][turn] ? turnData[resource][turn] : 0;
+                    entry[resource] = value;
+                });
+                
+                yieldHistory.push(entry);
+            });
+        }
+        
+        return yieldHistory;
     }
 
     /**

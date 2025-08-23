@@ -37,8 +37,8 @@ function createResourceChart(p0, p1) {
 function createPrimaryResourceChart(p0, p1) {
     const ctx = document.getElementById('primaryResourceChart').getContext('2d');
     
-    // Primary resources
-    const primaryResources = ['money', 'food', 'iron', 'stone', 'wood', 'orders'];
+    // Primary resources (removed orders)
+    const primaryResources = ['money', 'food', 'iron', 'stone', 'wood'];
     
     // Only include resources that exist for either player
     const labels = primaryResources.filter(resource => 
@@ -400,14 +400,22 @@ function formatWonderName(wonder) {
 function formatTechName(tech) {
     if (!tech) return 'None';
     
-    // Use auto-generated bonus card mappings with exact values from XML
+    // Use OWTT bonus cards data for rich display names
     if (tech.includes('_BONUS')) {
-        // Check if we have the generated mappings (load from bonusCardData.js)
+        // Check if we have our new bonus cards module
+        if (typeof BonusCards !== 'undefined' && BonusCards.getBonusCardName) {
+            const richName = BonusCards.getBonusCardName(tech);
+            if (richName && richName !== tech) {
+                return richName;
+            }
+        }
+        
+        // Fallback to legacy bonus card mappings
         if (typeof BONUS_CARD_NAMES !== 'undefined' && BONUS_CARD_NAMES[tech]) {
             return BONUS_CARD_NAMES[tech];
         }
         
-        // Handle regular bonus cards like owtt format
+        // Handle regular bonus cards like owtt format (final fallback)
         if (tech.includes('_BONUS_')) {
             const baseTech = tech.split('_BONUS_')[0].replace('TECH_', '');
             const bonusType = tech.split('_BONUS_')[1];
@@ -435,4 +443,141 @@ function formatImprovementName(imp) {
     return imp.replace('IMPROVEMENT_', '').replace(/_/g, ' ')
              .toLowerCase()
              .replace(/\b\w/g, l => l.toUpperCase());
+}
+
+/**
+ * Create resource progression charts over time
+ * @param {Object} data - Game data with yieldHistory
+ * @param {Object} p0 - Player 0
+ * @param {Object} p1 - Player 1
+ */
+function createResourceProgressionCharts(data, p0, p1) {
+    // Create individual charts for each resource
+    const resources = ['money', 'food', 'civics', 'training', 'science', 'iron', 'stone', 'wood'];
+    
+    resources.forEach(resource => {
+        const canvasId = `${resource}ProgressionChart`;
+        const resourceName = resource.charAt(0).toUpperCase() + resource.slice(1);
+        createProgressionChart(canvasId, data, p0, p1, [resource], resourceName);
+    });
+}
+
+/**
+ * Create a single progression chart
+ * @param {string} canvasId - Canvas element ID
+ * @param {Object} data - Game data
+ * @param {Object} p0 - Player 0
+ * @param {Object} p1 - Player 1
+ * @param {Array} resources - Resource names to chart
+ * @param {string} title - Chart title
+ */
+function createProgressionChart(canvasId, data, p0, p1, resources, title) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) {
+        console.warn(`Canvas ${canvasId} not found for progression chart`);
+        return;
+    }
+    
+    const ctx = canvas.getContext('2d');
+    
+    // Get nation colors
+    const p0Color = getNationColor(p0.nation, 0);
+    const p1Color = getNationColor(p1.nation, 1);
+    
+    // Extract turn data for both players
+    const yieldData = data.yieldHistory || [];
+    const turns = [...new Set(yieldData.map(y => y.turn))].sort((a, b) => a - b);
+    
+    const datasets = [];
+    
+    // Since we're doing one chart per resource, just use the first (and only) resource
+    const resource = resources[0];
+    
+    // Player 0 data
+    const p0Data = turns.map(turn => {
+        const turnData = yieldData.find(y => y.turn === turn && y.player === p0.id);
+        return turnData ? (turnData[resource] || 0) : 0;
+    });
+    
+    datasets.push({
+        label: p0.name,
+        data: p0Data,
+        borderColor: p0Color,
+        backgroundColor: p0Color + '20',
+        tension: 0.1,
+        pointRadius: 4,
+        borderWidth: 3
+    });
+    
+    // Player 1 data (if exists)
+    if (p1) {
+        const p1Data = turns.map(turn => {
+            const turnData = yieldData.find(y => y.turn === turn && y.player === p1.id);
+            return turnData ? (turnData[resource] || 0) : 0;
+        });
+        
+        datasets.push({
+            label: p1.name,
+            data: p1Data,
+            borderColor: p1Color,
+            backgroundColor: p1Color + '20',
+            tension: 0.1,
+            pointRadius: 4,
+            borderWidth: 3
+        });
+    }
+    
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: turns,
+            datasets: datasets
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                title: {
+                    display: true,
+                    text: title,
+                    color: '#c9b59b'
+                },
+                legend: {
+                    labels: {
+                        color: '#c9b59b',
+                        usePointStyle: true
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    title: {
+                        display: true,
+                        text: 'Turn',
+                        color: '#c9b59b'
+                    },
+                    ticks: {
+                        color: '#c9b59b'
+                    },
+                    grid: {
+                        color: 'rgba(201, 181, 155, 0.1)'
+                    }
+                },
+                y: {
+                    title: {
+                        display: true,
+                        text: 'Resource Amount',
+                        color: '#c9b59b'
+                    },
+                    ticks: {
+                        color: '#c9b59b'
+                    },
+                    grid: {
+                        color: 'rgba(201, 181, 155, 0.1)'
+                    },
+                    beginAtZero: true
+                }
+            }
+        }
+    });
 }

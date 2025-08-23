@@ -1,5 +1,33 @@
 // Improvement comparison functions
 
+// Helper functions for nation colors and RGB conversion
+function getNationColor(nation, playerIndex) {
+    const NATION_COLORS = {
+        'AKSUM': '#F8A3B4',
+        'ASSYRIA': '#fadc3b',
+        'BABYLONIA': '#82C83E',
+        'CARTHAGE': '#f6efe1',
+        'EGYPT': '#bc6304',
+        'GREECE': '#2360bc',
+        'HITTITE': '#80e3e8',
+        'KUSH': '#FFFFB6',
+        'PERSIA': '#c04e4a',
+        'ROME': '#880d56'
+    };
+    return NATION_COLORS[nation] || '#888888';
+}
+
+function hexToRgb(hex) {
+    const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+    if (!result) return '128, 128, 128';
+    
+    const r = parseInt(result[1], 16);
+    const g = parseInt(result[2], 16);
+    const b = parseInt(result[3], 16);
+    
+    return `${r}, ${g}, ${b}`;
+}
+
 function createImprovementComparison(p0, p1) {
     // Define improvement categories
     const ruralImprovements = ['FARM', 'MINE', 'QUARRY', 'LUMBERMILL', 'PASTURE', 'CAMP', 'GROVE', 'NETS', 'FORT', 'WATERMILL', 'WINDMILL'];
@@ -37,10 +65,10 @@ function createImprovementComparison(p0, p1) {
         categorized[category].push(imp);
     });
     
-    let html = '<table>';
-    html += '<thead><tr><th>Improvement Type</th>';
-    html += `<th>${p0.name}</th>`;
-    html += `<th>${p1.name}</th>`;
+    let html = '<table class="tech-table">';
+    html += '<thead><tr><th style="background: rgba(128, 128, 128, 0.3);">Improvement Type</th>';
+    html += `<th style="color: ${getNationColor(p0.nation, 0)}; background: rgba(${hexToRgb(getNationColor(p0.nation, 0))}, 0.15);">${p0.name}</th>`;
+    html += `<th style="color: ${getNationColor(p1.nation, 1)}; background: rgba(${hexToRgb(getNationColor(p1.nation, 1))}, 0.15);">${p1.name}</th>`;
     html += '</tr></thead>';
     html += '<tbody>';
     

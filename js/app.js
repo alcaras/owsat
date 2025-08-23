@@ -62,6 +62,23 @@ document.addEventListener('DOMContentLoaded', function() {
         localStorage.setItem('owsat_cached_filename', file.name);
         localStorage.setItem('owsat_cached_timestamp', Date.now().toString());
         
+        // Show which save file was loaded
+        const uploadArea = document.getElementById('uploadArea');
+        uploadArea.innerHTML = `
+            <div style="background: rgba(76, 175, 80, 0.1); padding: 15px; border-radius: 8px; text-align: center;">
+                <p style="margin: 5px 0;"><strong>✅ Loaded save:</strong> ${file.name}</p>
+                <p style="font-size: 0.9em; opacity: 0.8; margin: 5px 0;">Uploaded: ${new Date().toLocaleString()}</p>
+            </div>
+            <input type="file" id="fileInput" accept=".zip,.xml" style="display: none;">
+            <button class="btn" onclick="document.getElementById('fileInput').click()">📁 Upload New Save</button>
+        `;
+        
+        // Re-add event listener to the new file input
+        const newFileInput = document.getElementById('fileInput');
+        newFileInput.addEventListener('change', (e) => {
+            handleFile(e.target.files[0]);
+        });
+        
         // Parse the cached XML
         await parseAndDisplay(xmlContent);
         
@@ -154,10 +171,33 @@ async function parseAndDisplay(xmlContent) {
 function displayResults() {
     let html = '';
     
+    // Aggregate improvements for each player
+    const playersWithImprovements = dataStore.players.map(player => {
+        const playerCities = dataStore.cities.filter(city => city.playerId === player.id);
+        const improvements = {};
+        
+        playerCities.forEach(city => {
+            if (city.improvements && Array.isArray(city.improvements)) {
+                city.improvements.forEach(imp => {
+                    improvements[imp] = (improvements[imp] || 0) + 1;
+                });
+            }
+        });
+        
+        return {
+            ...player,
+            improvements: improvements
+        };
+    });
+
     // Create compatibility object for old displayResults code
     const data = {
         game: dataStore.gameData,
-        players: dataStore.players,
+        players: playersWithImprovements,
+        cities: dataStore.cities,  // Add cities data
+        characters: dataStore.characters,
+        tiles: dataStore.tiles,
+        units: dataStore.units,
         techHistory: dataStore.techHistory,
         lawHistory: dataStore.lawHistory,
         wonderHistory: dataStore.wonderHistory,
@@ -304,6 +344,14 @@ function displayResults() {
             </div>
         `;
         
+        // City Founding Timeline
+        html += `
+            <div class="card">
+                <h2>🏙️ City Founding Timeline</h2>
+                <div id="city-founding-timeline"></div>
+            </div>
+        `;
+        
         // Key Events
         html += `
             <div class="card">
@@ -312,13 +360,6 @@ function displayResults() {
             </div>
         `;
         
-        // Key Insights
-        html += `
-            <div class="card">
-                <h2>💡 Key Insights</h2>
-                ${generateInsights(data)}
-            </div>
-        `;
     }
     
     // Resources Chart (available for all player counts)
@@ -335,8 +376,56 @@ function displayResults() {
                     <canvas id="incomeResourceChart"></canvas>
                 </div>
             </div>
+            ${createDetailedResourceComparison(data, players)}
         </div>
     `;
+    
+    // Resource Progression Over Time Charts (only for 2 players with turn data)
+    if (data.players.filter(p => p.isHuman).length === 2 && data.yieldHistory && data.yieldHistory.length > 0) {
+        html += `
+            <div class="card">
+                <h2>📈 Resource Progression Over Time</h2>
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+                    <div class="chart-container">
+                        <h3>💰 Money</h3>
+                        <canvas id="moneyProgressionChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <h3>🍖 Food</h3>
+                        <canvas id="foodProgressionChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <h3>⚖️ Civics</h3>
+                        <canvas id="civicsProgressionChart"></canvas>
+                    </div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+                    <div class="chart-container">
+                        <h3>⚔️ Training</h3>
+                        <canvas id="trainingProgressionChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <h3>🔬 Science</h3>
+                        <canvas id="scienceProgressionChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <h3>⚙️ Iron</h3>
+                        <canvas id="ironProgressionChart"></canvas>
+                    </div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div class="chart-container">
+                        <h3>🗿 Stone</h3>
+                        <canvas id="stoneProgressionChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <h3>🪵 Wood</h3>
+                        <canvas id="woodProgressionChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
     
     results.innerHTML = html;
     results.classList.add('active');
@@ -411,14 +500,19 @@ function displayResults() {
                 incomeCanvas.parentElement.innerHTML = '<p>⚠️ Charts only support 1-2 human players. Please load a different save file.</p>';
             } else if (humanPlayers.length === 2) {
                 createResourceChart(humanPlayers[0], humanPlayers[1]);
+                // Also create progression charts if turn data is available
+                if (data.yieldHistory && data.yieldHistory.length > 0) {
+                    createResourceProgressionCharts(data, humanPlayers[0], humanPlayers[1]);
+                }
             } else if (humanPlayers.length === 1) {
                 // For single player, create chart with just that player
                 createResourceChart(humanPlayers[0], null);
             }
             
-            // Only create progression charts for 1-2 human players
-            if (humanPlayers.length <= 2 && humanPlayers.length > 0) {
-                createResourceProgressionCharts(data);
+            // Initialize city founding timeline
+            if (typeof CityFoundingTimeline !== 'undefined') {
+                const cityTimeline = new CityFoundingTimeline();
+                cityTimeline.createTimeline(data, 'city-founding-timeline');
             }
         } else {
             console.error('Chart canvases not found in DOM:', {
@@ -439,6 +533,7 @@ function hexToRgb(hex) {
 
 function generateTechTreeLink(player, data) {
     // Generate link to alcaras.github.io/owtt/ with tech parameters
+    // Uses new OWTT format: single 'o=' parameter with negative numbers for bonus cards
     const baseUrl = 'https://alcaras.github.io/owtt/';
     
     // Map of tech IDs to their indices in the OWTT tech tree
@@ -465,6 +560,58 @@ function generateTechTreeLink(player, data) {
         'GREECE': 5, 'HITTITE': 6, 'KUSH': 7, 'PERSIA': 8, 'ROME': 9
     };
     
+    // Get dynamic bonus card index mapping from our bonus cards module
+    let bonusCardIndexMap = {};
+    if (typeof BonusCards !== 'undefined' && BonusCards.createBonusCardIndexMap) {
+        bonusCardIndexMap = BonusCards.createBonusCardIndexMap();
+        console.log('Using dynamic bonus card mapping:', Object.keys(bonusCardIndexMap).length, 'cards');
+    } else {
+        console.log('BonusCards module not available, using fallback mapping');
+        // Comprehensive fallback mapping matching OWTT order and indices
+        bonusCardIndexMap = {
+            // General bonus cards (first 20 indices)
+            'TECH_STONECUTTING_BONUS_STONE': -1,
+            'TECH_ADMINISTRATION_BONUS_WORKER': -2,  
+            'TECH_HUSBANDRY_BONUS_FOOD': -3,
+            'TECH_DRAMA_BONUS_SETTLER': -4,
+            'TECH_ARISTOCRACY_BONUS_BORDERS': -5,
+            'TECH_NAVIGATION_BONUS_BIREME': -6,
+            'TECH_PHALANX_BONUS_ORDERS': -7,
+            'TECH_SPOKED_WHEEL_BONUS_CHARIOT': -8,  // Free Chariot 
+            'TECH_FORESTRY_BONUS_SCIENTIST': -9,
+            'TECH_STEEL_BONUS_TRAINING': -10,
+            'TECH_SOVEREIGNTY_BONUS_CIVICS': -11,    // Sovereignty Civics
+            'TECH_SOVEREIGNITY_BONUS_CIVICS': -11,   // Alternative spelling
+            'TECH_COINAGE_BONUS_MONEY': -12,
+            'TECH_CITIZENSHIP_BONUS_MINISTER': -13,
+            'TECH_PORTCULLIS_BONUS_MACEMAN': -14,
+            'TECH_COMPOSITE_BOW_BONUS_ARCHER': -15,
+            'TECH_MACHINERY_BONUS_ONAGER': -16,
+            'TECH_SCHOLARSHIP_BONUS_SCIENTIST': -17,
+            'TECH_STIRRUPS_BONUS_HORSEMAN': -18,
+            'TECH_STIRRUPS_BONUS_HORSE_ARCHER': -19,
+            
+            // Nation-specific bonus cards (next indices)
+            'TECH_BATTERING_RAM_BONUS': -21,           // Assyria
+            'TECH_AKKADIAN_ARCHER_BONUS': -22,         // Babylonia  
+            'TECH_AFRICAN_ELEPHANT_BONUS': -23,        // Carthage
+            'TECH_LIGHT_CHARIOT_BONUS': -24,           // Egypt
+            'TECH_HOPLITE_BONUS': -25,                 // Greece
+            'TECH_PALTON_CAVALRY_BONUS': -26,          // Persia
+            'TECH_HASTATUS_BONUS': -27,                // Rome
+            'TECH_HITTITE_CHARIOT_1_BONUS': -28,       // Hittite
+            'TECH_MEDJAY_ARCHER_BONUS': -29,           // Kush
+            'TECH_DMT_WARRIOR_BONUS': -30,             // Aksum
+            
+            // Additional bonus cards that were unmapped
+            'TECH_HYDRAULICS_BONUS_BALLISTA': -31,
+            'TECH_BODKIN_ARROW_BONUS_LONGBOWMAN': -32,
+            'TECH_WINDLASS_BONUS_CROSSBOWMAN': -33,
+            'TECH_MACHINERY_BONUS_ONAGER': -34,
+            'TECH_STIRRUPS_BONUS_HORSE_ARCHER': -35
+        };
+    }
+    
     const urlParts = [];
     
     // Add nation if we can identify it
@@ -472,69 +619,43 @@ function generateTechTreeLink(player, data) {
         urlParts.push(`n=${nationIndexMap[player.nation]}`);
     }
     
-    // Get techs in research order from the tech history data
-    const playerTechHistory = data.techHistory ? 
-        data.techHistory.filter(th => th.player === player.id && !th.isBonus) 
+    // Get all tech history (both regular techs and bonus cards) sorted by turn
+    const allTechHistory = data.techHistory ? 
+        data.techHistory.filter(th => th.player === player.id)
         : [];
     
     // Sort by turn to get research order
-    playerTechHistory.sort((a, b) => a.turn - b.turn);
+    allTechHistory.sort((a, b) => a.turn - b.turn);
     
-    // Extract tech IDs in research order and convert to indices
-    const techIndices = playerTechHistory
-        .map(th => techIndexMap[th.tech])
-        .filter(index => index !== undefined);
+    // Convert all techs and bonus cards to indices (bonus cards become negative)
+    const allIndices = [];
+    const unmappedBonusCards = [];
     
-    if (techIndices.length > 0) {
-        urlParts.push(`t=${techIndices.join(',')}`);
-    }
+    allTechHistory.forEach(th => {
+        if (th.isBonus) {
+            if (bonusCardIndexMap[th.tech] !== undefined) {
+                // Bonus card - use negative index
+                allIndices.push(bonusCardIndexMap[th.tech]);
+                console.log(`Mapped bonus card: ${th.tech} -> ${bonusCardIndexMap[th.tech]}`);
+            } else {
+                unmappedBonusCards.push(th.tech);
+                console.warn(`Unmapped bonus card: ${th.tech}`);
+            }
+        } else if (!th.isBonus && techIndexMap[th.tech] !== undefined) {
+            // Regular tech - use positive index
+            allIndices.push(techIndexMap[th.tech]);
+        }
+    });
     
-    // Add bonus cards in research order
-    const bonusCardHistory = data.techHistory ? 
-        data.techHistory.filter(th => th.player === player.id && th.isBonus) 
-        : [];
+    // Debug output
+    console.log(`Tech tree link for ${player.name}:`);
+    console.log(`  - ${allIndices.length} total techs/bonuses mapped`);
+    console.log(`  - ${unmappedBonusCards.length} unmapped bonus cards:`, unmappedBonusCards);
+    console.log(`  - Final indices:`, allIndices);
     
-    // Debug bonus cards for this player
-    console.log(`Bonus cards for ${player.name}:`, bonusCardHistory);
-    
-    // Sort by turn to get research order
-    bonusCardHistory.sort((a, b) => a.turn - b.turn);
-    
-    // Create bonus card index mapping (assuming owtt uses same order)
-    const bonusCardIndexMap = {
-        'TECH_STONECUTTING_BONUS_STONE': 0,
-        'TECH_ADMINISTRATION_BONUS_WORKER': 1,
-        'TECH_HUSBANDRY_BONUS_FOOD': 2,
-        'TECH_DRAMA_BONUS_SETTLER': 3,
-        'TECH_ARISTOCRACY_BONUS_BORDERS': 4,
-        'TECH_NAVIGATION_BONUS_BIREME': 5,
-        'TECH_PHALANX_BONUS_ORDERS': 6,
-        'TECH_SPOKED_WHEEL_BONUS_CHARIOT': 7,
-        'TECH_FORESTRY_BONUS_SCIENTIST': 8,
-        'TECH_STEEL_BONUS_TRAINING': 9,
-        'TECH_SOVEREIGNTY_BONUS_CIVICS': 10,
-        'TECH_COINAGE_BONUS_MONEY': 11,
-        'TECH_HITTITE_CHARIOT_1_BONUS': 12,
-        'TECH_HITTITE_CHARIOT_2_BONUS': 13,
-        'TECH_LIGHT_CHARIOT_BONUS': 14,
-        'TECH_AFRICAN_ELEPHANT_BONUS': 15,
-        'TECH_TURRETED_ELEPHANT_BONUS': 16,
-        'TECH_MOUNTED_LANCER_BONUS': 17,
-        'TECH_HOPLITE_BONUS': 18,
-        'TECH_PHALANGITE_BONUS': 19,
-        'TECH_HASTATUS_BONUS': 20,
-        'TECH_LEGIONARY_BONUS': 21,
-        'TECH_MEDJAY_ARCHER_BONUS': 22,
-        'TECH_BEJA_ARCHER_BONUS': 23
-    };
-    
-    // Convert bonus cards to indices
-    const bonusIndices = bonusCardHistory
-        .map(bh => bonusCardIndexMap[bh.tech])
-        .filter(index => index !== undefined);
-    
-    if (bonusIndices.length > 0) {
-        urlParts.push(`b=${bonusIndices.join(',')}`);
+    // Add the single 'o=' parameter with all indices
+    if (allIndices.length > 0) {
+        urlParts.push(`o=${allIndices.join(',')}`);
     }
     
     // Return the URL with parameters
@@ -612,16 +733,17 @@ function createTechTimeline(data) {
     const player2 = displayPlayers[1];
     const player3 = displayPlayers[2];
     
-    // Create table with turn-by-turn progression
-    let html = '<table class="tech-table" style="table-layout: fixed !important; width: auto !important;">';
+    // Create table with turn-by-turn progression (optimally sized columns with nation colors)
+    let html = '<table class="tech-table" style="table-layout: auto !important; width: auto !important; max-width: 1000px;">';
     html += '<thead><tr>';
-    html += '<th style="width: 80px;">Turn</th>';
+    html += '<th style="width: 80px; background: rgba(128, 128, 128, 0.3);">Turn</th>';
     
     displayPlayers.forEach((player, index) => {
         if (player) {
             const color = getNationColor(player.nation, index);
-            // Much narrower columns for easier comparison - just wide enough for tech names
-            html += `<th style="width: 200px !important; background-color: ${color} !important; background: ${color} !important; color: #000 !important; padding: 8px; text-align: center;">${player.name}</th>`;
+            const rgbColor = hexToRgb(color);
+            // Auto-sized columns with faded nation color background like laws
+            html += `<th style="min-width: 250px; color: ${color}; background: rgba(${rgbColor}, 0.15) !important; padding: 12px; text-align: center; font-weight: bold;">${player.name}</th>`;
         }
     });
     
@@ -653,12 +775,14 @@ function createTechTimeline(data) {
         html += `<td style="text-align: center; font-weight: bold;">${turn}</td>`;
         
         // Show techs for each player
-        displayPlayers.forEach(player => {
+        displayPlayers.forEach((player, index) => {
             if (player) {
                 const playerTechs = group[player.id];
+                const playerColor = getNationColor(player.nation, index);
+                const rgbColor = hexToRgb(playerColor);
                 if (playerTechs && playerTechs.length > 0) {
                     const techIds = playerTechs.map(item => item.tech).join(',');
-                    html += `<td data-techs="${techIds}" data-player="${player.id}" data-turn="${turn}">`;
+                    html += `<td data-techs="${techIds}" data-player="${player.id}" data-turn="${turn}" style="background: rgba(${rgbColor}, 0.1);">`;
                     playerTechs.forEach(item => {
                         const techName = formatTechName(item.tech);
                         const isUnitBonus = item.tech && (
@@ -674,31 +798,23 @@ function createTechTimeline(data) {
                         );
                         
                         if (item.isBonus) {
-                            // Split bonus card name and effect for better formatting
-                            let cardName = techName;
-                            let effect = '';
-                            
-                            // Check if techName contains parentheses with the effect
-                            const match = techName.match(/^(.*?)\s*\(([^)]+)\)$/);
-                            if (match) {
-                                cardName = match[1].trim();
-                                effect = match[2].trim();
-                            }
-                            
+                            // Single line formatting for bonus cards with icon and effect
                             if (isUnitBonus) {
-                                html += `<span class="bonus-card tech-hover" data-tech="${item.tech}">⚔️ ${cardName}<br><small>(${effect})</small></span><br>`;
+                                html += `<span class="bonus-card tech-hover" data-tech="${item.tech}" style="white-space: nowrap; display: inline-block; margin-bottom: 2px;">⚔️ ${techName}</span><br>`;
                             } else {
-                                html += `<span class="bonus-card tech-hover" data-tech="${item.tech}">💎 ${cardName}<br><small>(${effect})</small></span><br>`;
+                                html += `<span class="bonus-card tech-hover" data-tech="${item.tech}" style="white-space: nowrap; display: inline-block; margin-bottom: 2px;">💎 ${techName}</span><br>`;
                             }
                         } else if (item.type === 'current') {
-                            html += `<em class="tech-hover" data-tech="${item.tech}">${techName}</em><br>`;
+                            html += `<em class="tech-hover" data-tech="${item.tech}" style="margin-bottom: 2px; display: inline-block;">${techName}</em><br>`;
                         } else {
-                            html += `<span class="tech-hover" data-tech="${item.tech}">${techName}</span><br>`;
+                            html += `<span class="tech-hover" data-tech="${item.tech}" style="margin-bottom: 2px; display: inline-block;">${techName}</span><br>`;
                         }
                     });
                     html += '</td>';
                 } else {
-                    html += '<td class="tech-empty">-</td>';
+                    const playerColor = getNationColor(player.nation, index);
+                    const rgbColor = hexToRgb(playerColor);
+                    html += `<td class="tech-empty" style="background: rgba(${rgbColor}, 0.1);">-</td>`;
                 }
             }
         });
@@ -903,6 +1019,106 @@ function createLawTimeline(data) {
     return html;
 }
 
+function createDetailedResourceComparison(data, players) {
+    const humanPlayers = players.filter(p => p.isHuman);
+    
+    if (humanPlayers.length === 0) {
+        return '<p>No human players detected</p>';
+    }
+    
+    if (humanPlayers.length > 2) {
+        return '<p>⚠️ Detailed resource comparison supports 1-2 human players only.</p>';
+    }
+    
+    let html = '<h3 style="margin: 20px 0 15px 0;">📊 Detailed Resource Analysis</h3>';
+    
+    if (humanPlayers.length === 1) {
+        // Single player table
+        const player = humanPlayers[0];
+        const playerColor = getNationColor(player.nation, 0);
+        
+        // Calculate totals for science (sum of all tech discoveries)
+        const scienceFromTechs = data.techHistory ? 
+            data.techHistory.filter(t => t.player === player.id).length * 50 : 0; // Rough estimate
+        
+        html += `
+            <table class="tech-table" style="margin: 10px 0;">
+                <thead>
+                    <tr>
+                        <th style="background: rgba(128, 128, 128, 0.3);">Resource</th>
+                        <th style="color: ${playerColor}; background: rgba(${hexToRgb(playerColor)}, 0.15);">${player.name}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>Civics</td><td>${player.resources?.civics || 0} (+${player.resources?.civicsIncome || 0}/turn)</td></tr>
+                    <tr><td>Training</td><td>${player.resources?.training || 0} (+${player.resources?.trainingIncome || 0}/turn)</td></tr>
+                    <tr><td>Orders</td><td>+${player.resources?.ordersIncome || 0}/turn</td></tr>
+                    <tr><td>Science</td><td>+${player.resources?.scienceIncome || 0}/turn (Total: ${scienceFromTechs})</td></tr>
+                    <tr><td>Money</td><td>${player.resources?.money || 0} (+${player.resources?.moneyIncome || 0}/turn)</td></tr>
+                    <tr><td>Food</td><td>${player.resources?.food || 0} (+${player.resources?.foodIncome || 0}/turn)</td></tr>
+                </tbody>
+            </table>
+        `;
+    } else {
+        // Two player comparison
+        const [p0, p1] = humanPlayers;
+        const p0Color = getNationColor(p0.nation, 0);
+        const p1Color = getNationColor(p1.nation, 1);
+        
+        // Calculate totals for science (sum of all tech discoveries)
+        const p0ScienceFromTechs = data.techHistory ? 
+            data.techHistory.filter(t => t.player === p0.id).length * 50 : 0; // Rough estimate
+        const p1ScienceFromTechs = data.techHistory ? 
+            data.techHistory.filter(t => t.player === p1.id).length * 50 : 0; // Rough estimate
+        
+        html += `
+            <table class="tech-table" style="margin: 10px 0;">
+                <thead>
+                    <tr>
+                        <th style="background: rgba(128, 128, 128, 0.3);">Resource</th>
+                        <th style="color: ${p0Color}; background: rgba(${hexToRgb(p0Color)}, 0.15);">${p0.name}</th>
+                        <th style="color: ${p1Color}; background: rgba(${hexToRgb(p1Color)}, 0.15);">${p1.name}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Civics</td>
+                        <td style="background: rgba(${hexToRgb(p0Color)}, 0.1);">${p0.resources?.civics || 0} (+${p0.resources?.civicsIncome || 0}/turn)</td>
+                        <td style="background: rgba(${hexToRgb(p1Color)}, 0.1);">${p1.resources?.civics || 0} (+${p1.resources?.civicsIncome || 0}/turn)</td>
+                    </tr>
+                    <tr>
+                        <td>Training</td>
+                        <td style="background: rgba(${hexToRgb(p0Color)}, 0.1);">${p0.resources?.training || 0} (+${p0.resources?.trainingIncome || 0}/turn)</td>
+                        <td style="background: rgba(${hexToRgb(p1Color)}, 0.1);">${p1.resources?.training || 0} (+${p1.resources?.trainingIncome || 0}/turn)</td>
+                    </tr>
+                    <tr>
+                        <td>Orders</td>
+                        <td style="background: rgba(${hexToRgb(p0Color)}, 0.1);">+${p0.resources?.ordersIncome || 0}/turn</td>
+                        <td style="background: rgba(${hexToRgb(p1Color)}, 0.1);">+${p1.resources?.ordersIncome || 0}/turn</td>
+                    </tr>
+                    <tr>
+                        <td>Science</td>
+                        <td style="background: rgba(${hexToRgb(p0Color)}, 0.1);">+${p0.resources?.scienceIncome || 0}/turn (Total: ${p0ScienceFromTechs})</td>
+                        <td style="background: rgba(${hexToRgb(p1Color)}, 0.1);">+${p1.resources?.scienceIncome || 0}/turn (Total: ${p1ScienceFromTechs})</td>
+                    </tr>
+                    <tr style="background: rgba(61, 47, 39, 0.3);">
+                        <td><strong>Money</strong></td>
+                        <td style="background: rgba(${hexToRgb(p0Color)}, 0.15);"><strong>${p0.resources?.money || 0} (+${p0.resources?.moneyIncome || 0}/turn)</strong></td>
+                        <td style="background: rgba(${hexToRgb(p1Color)}, 0.15);"><strong>${p1.resources?.money || 0} (+${p1.resources?.moneyIncome || 0}/turn)</strong></td>
+                    </tr>
+                    <tr style="background: rgba(61, 47, 39, 0.3);">
+                        <td><strong>Food</strong></td>
+                        <td style="background: rgba(${hexToRgb(p0Color)}, 0.15);"><strong>${p0.resources?.food || 0} (+${p0.resources?.foodIncome || 0}/turn)</strong></td>
+                        <td style="background: rgba(${hexToRgb(p1Color)}, 0.15);"><strong>${p1.resources?.food || 0} (+${p1.resources?.foodIncome || 0}/turn)</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+        `;
+    }
+    
+    return html;
+}
+
 function createEventLog(data) {
     // Get human players for display
     const humanPlayers = data.players.filter(p => p.isHuman);
@@ -933,10 +1149,11 @@ function createEventLog(data) {
         }
         
         // Add other events if available
-        if (data.eventHistory) {
-            data.eventHistory.filter(e => 
+        if (data.eventLog) {
+            data.eventLog.filter(e => 
                 (e.player === player.id || e.player === undefined) &&
-                (e.type === 'CITY_FOUNDED' || e.type === 'WAR_DECLARED' || e.type === 'PEACE_MADE' || e.type === 'GOAL_COMPLETED')
+                (e.type === 'CITY_FOUNDED' || e.type === 'WAR_DECLARED' || e.type === 'PEACE_MADE' || e.type === 'GOAL_COMPLETED' || 
+                 e.text && (e.text.toLowerCase().includes('war') || e.text.toLowerCase().includes('peace') || e.text.toLowerCase().includes('goal')))
             ).forEach(event => {
                 allEvents.push({
                     turn: event.turn,
@@ -1015,12 +1232,13 @@ function createEventLog(data) {
     }
     
     // Add any other event history if available (but skip laws since they have their own section)
-    if (data.eventHistory) {
-        data.eventHistory.forEach(event => {
-            if (event.type === 'CITY_FOUNDED' || event.type === 'WAR_DECLARED' || event.type === 'PEACE_MADE' || event.type === 'GOAL_COMPLETED') {
+    if (data.eventLog) {
+        data.eventLog.forEach(event => {
+            if (event.type === 'CITY_FOUNDED' || event.type === 'WAR_DECLARED' || event.type === 'PEACE_MADE' || event.type === 'GOAL_COMPLETED' ||
+                (event.text && (event.text.toLowerCase().includes('war') || event.text.toLowerCase().includes('peace') || event.text.toLowerCase().includes('goal')))) {
                 allEvents.push({
                     turn: event.turn,
-                    player: event.player || 0,
+                    player: event.player !== undefined ? event.player : 0,
                     type: event.type,
                     text: event.text || event.type.replace(/_/g, ' ').toLowerCase(),
                     priority: 2
