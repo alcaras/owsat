@@ -1,7 +1,11 @@
 # Claude Code Memory - Old World Save Analysis Tool
 
+⚠️ **WORK IN PROGRESS** - This project is actively being developed and many features are incomplete or experimental.
+
 ## Project Overview
-Building a comprehensive JavaScript web tool for analyzing Old World game save files, focused on multiplayer duel analysis. Client-side only processing with interactive visualizations using Chart.js. Architecture prioritizes maintainability and extensibility with modular JavaScript design.
+Building a comprehensive **JavaScript web application** for analyzing Old World game save files, focused on multiplayer duel analysis. **Client-side only processing** with interactive visualizations using Chart.js. Architecture prioritizes maintainability and extensibility with modular JavaScript design.
+
+**Current Focus: HTML + JavaScript Implementation** - The Python parser was an earlier prototype and is no longer the primary development path.
 
 ## Usage
 1. Open `index.html` in a modern browser
@@ -176,12 +180,14 @@ owsat/
 └── extracted-saves/              # Extracted XML files
 ```
 
-## Python Analysis Tools (Legacy)
-The original Python implementation provides backend analysis capabilities:
-- `src/parser/` - XML parsing and data extraction
-- `src/models/` - Data models for game entities  
-- `src/analyzer/` - Military and economy analysis
-- `real_unit_strength_db.py` - Unit database from game files
+## Python Tools (Legacy - Not Main Focus)
+⚠️ **Note**: The Python implementation was an earlier prototype. The current focus is on the **JavaScript web application** (index.html + js/ directory).
+
+The Python files provide reference data extraction capabilities:
+- `src/parser/` - XML parsing and data extraction (reference only)
+- `src/models/` - Data models for game entities (reference only)
+- `src/analyzer/` - Military and economy analysis (reference only)
+- `real_unit_strength_db.py` - Unit database from game files (data source)
 
 ## Key Insights from Analysis
 1. **Unit Strengths**: Militia=30, Warrior/Slinger=40, Advanced=60, Elite=80, Legendary=100
@@ -227,7 +233,10 @@ The original Python implementation provides backend analysis capabilities:
 - [ ] Save file history tracking
 - [ ] Performance metrics dashboard
 
-## Current Status: FEATURE-COMPLETE ✅
+## Current Status: WORK IN PROGRESS ⚠️
+
+**Primary Focus**: JavaScript web application (index.html + js/ modules)  
+**Secondary**: Python tools serve as reference/data extraction utilities
 
 ### Technical Achievements
 - **Zero build process** - Works directly in browser

@@ -1,251 +1,134 @@
 # Old World Save Analysis Tool
 
-A comprehensive Python tool for analyzing Old World game save files. Extract detailed statistics, compare players, analyze economies and military strength, and generate beautiful HTML reports from your game saves.
+⚠️ **WORK IN PROGRESS** - This project is actively being developed and many features are incomplete or experimental.
+
+A comprehensive **JavaScript web application** for analyzing Old World game save files. Extract detailed statistics, compare players, analyze economies and military strength with interactive visualizations - all running **client-side in your browser**.
 
 ## Features
 
-- **Save File Parsing**: Load and parse both zipped and XML save files
-- **Comprehensive Analysis**: 
-  - Economic analysis (resources, production, city efficiency)
-  - Military analysis (unit strength, composition, readiness)
-  - Player comparisons and rankings
-  - City rankings and production analysis
-- **Multiple Output Formats**: JSON, text, and interactive HTML reports
-- **Command Line Interface**: Easy-to-use CLI with multiple commands
-- **Support for All Game Modes**: Single player, multiplayer, Play by Cloud
-
-## Installation
-
-### Prerequisites
-
-- Python 3.8 or higher
-- Git (for cloning the repository)
-
-### Setup
-
-1. Clone or download this repository:
-```bash
-git clone https://github.com/yourusername/owsat.git
-cd owsat
-```
-
-2. Create a virtual environment:
-```bash
-python3 -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-```
-
-3. Install dependencies:
-```bash
-pip install -r requirements.txt
-```
+- **Browser-Based**: No installation required - works directly in modern web browsers
+- **Client-Side Processing**: All analysis happens in your browser, no data uploaded
+- **Save File Support**: Load and parse both zipped (.zip) and XML save files
+- **Interactive Visualizations**: 
+  - Side-by-side player comparisons with nation colors
+  - Resource progression charts using Chart.js
+  - Technology and law timelines
+  - Military strength analysis
+- **Multiplayer Focus**: Optimized for 1-2 player duel analysis
+- **Real Game Data**: Uses actual unit strengths and game mechanics
 
 ## Usage
 
-### Basic Commands
+### Quick Start
 
-#### View Save Summary
-Quick overview of a save file:
+1. **Open the app**: Visit https://alcaras.github.io/owsat/ or open `index.html` in a modern browser
+2. **Load a save**: Click "Choose File" and select your Old World save file (.xml or .zip)
+3. **View analysis**: Explore player comparisons, resource charts, and timeline visualizations
+
+### Local Development
+
+1. Clone this repository:
 ```bash
-python main.py summary path/to/save.xml
-# or for zipped saves:
-python main.py summary path/to/save.zip
+git clone https://github.com/alcaras/owsat.git
+cd owsat
 ```
 
-#### Analyze Save File
-Comprehensive analysis with multiple output formats:
-```bash
-# Text output (console)
-python main.py analyze saves/game.xml
+2. Open `index.html` in your browser - no build step required!
 
-# JSON output
-python main.py analyze saves/game.xml --format json -o analysis.json
+### What You'll See
 
-# HTML report
-python main.py analyze saves/game.xml --format html -o report.html
-```
-
-#### Generate HTML Report
-Create a detailed interactive HTML report:
-```bash
-python main.py report saves/game.xml -o my_game_report.html
-```
-
-#### Compare Multiple Saves
-Compare multiple save files to track progression:
-```bash
-python main.py compare saves/turn10.xml saves/turn20.xml saves/turn30.xml
-```
-
-### Example Output
-
-#### Summary Command
-```
-SAVE FILE SUMMARY
-==================================================
-Game: Game2091148258
-Turn: 27
-Mode: HOTSEAT
-Map Size: MAPSIZE_TINY
-
-Entities:
-  Players: 21
-  Cities: 10
-  Units: 45
-  Characters: 53
-  Tiles: 2013
-```
-
-#### Analysis Command
-```
-GAME ANALYSIS RESULTS
-============================================================
-Game: MyGame
-Turn: 75 | Mode: PLAY_BY_CLOUD | Map: MAPSIZE_MEDIUM
-
-ECONOMIC RANKINGS
-----------------------------------------
-1. Player1: Score 125,432 (Resources: 98,234)
-2. Player2: Score 89,123 (Resources: 72,456)
-
-MILITARY RANKINGS
-----------------------------------------
-1. Player2: Score 15,234 (Units: 45, Strength: 892)
-2. Player1: Score 12,456 (Units: 38, Strength: 756)
-```
+- **Player Overview Cards**: Comprehensive stats for each human player with nation-themed colors
+- **Resource Charts**: Track progression of all 8 resource types over time
+- **Technology Timeline**: See tech discoveries with bonus cards, hover for shared/unique highlighting
+- **Military Analysis**: Real unit strengths, combat effectiveness, siege capabilities
+- **City Rankings**: Production efficiency, growth rates, governor assignments
 
 ## Project Structure
 
+**Primary Focus: JavaScript Web Application**
 ```
 owsat/
-│
-├── main.py                 # CLI entry point
-├── requirements.txt        # Python dependencies
-├── README.md              # This file
-│
-├── src/
-│   ├── parser/            # Save file parsing
-│   │   ├── save_parser.py # Core XML parser
-│   │   └── extractors.py  # Data extraction logic
-│   │
-│   ├── models/            # Data models
-│   │   ├── game.py       # Game state model
-│   │   ├── player.py     # Player model
-│   │   ├── city.py       # City model
-│   │   ├── unit.py       # Unit model
-│   │   └── character.py  # Character model
-│   │
-│   ├── analyzer/          # Analysis modules
-│   │   ├── economy.py    # Economic analysis
-│   │   └── military.py   # Military analysis
-│   │
-│   └── visualizer/        # Visualization
-│       └── reports.py     # HTML report generator
-│
-├── saves/                 # Your save files (zipped)
-├── extracted-saves/       # Extracted XML files
-└── output/               # Generated reports
-
+├── index.html                      # 🎯 Main web application
+├── style.css                       # Old World themed styling
+├── js/
+│   ├── core/
+│   │   ├── parser.js              # XML/ZIP parsing engine
+│   │   ├── dataStore.js          # Centralized data management
+│   │   └── eventBus.js           # Component communication
+│   ├── analyzers/
+│   │   ├── military.js           # Combat calculations
+│   │   ├── economy.js            # Resource analysis
+│   │   └── diplomacy.js          # Laws & relations
+│   ├── visualizations/
+│   │   └── charts.js             # Chart.js wrappers
+│   └── components/
+│       └── playerCard.js         # Player widgets
+└── CLAUDE.md                      # Development notes
 ```
 
-## Analyzed Data
-
-The tool extracts and analyzes:
-
-### Game Information
-- Game settings and configuration
-- Map size and type
-- Victory conditions
-- Turn information
-
-### Player Data
-- Resources (civics, training, science, money, food, iron, stone, wood)
-- Technology progress
-- Legitimacy and succession
-- Cities and territories
-- Victory points
-
-### City Analysis
-- Population and growth
-- Production efficiency
-- Culture and happiness
-- Buildings and improvements
-- Resource generation
-
-### Military Analysis
-- Unit composition and types
-- Combat strength and readiness
-- Veteran and elite units
-- Military balance between players
-- Unit positioning
-
-### Economic Analysis
-- Resource production and consumption
-- City efficiency rankings
-- Economic power scores
-- Resource distribution
-- Trade networks
-
-## HTML Reports
-
-The HTML reports include:
-- Interactive charts using Plotly
-- Sortable data tables
-- Player comparisons
-- Resource visualizations
-- Military strength distributions
-- City rankings
-- Economic metrics
-
-## Extending the Tool
-
-The modular architecture makes it easy to add new features:
-
-1. **Add new analyzers**: Create new modules in `src/analyzer/`
-2. **Extend data models**: Add fields to models in `src/models/`
-3. **Custom extractors**: Extend `src/parser/extractors.py`
-4. **New visualizations**: Modify `src/visualizer/reports.py`
-
-## Troubleshooting
-
-### Common Issues
-
-1. **Module not found errors**: Make sure you've activated the virtual environment
-2. **XML parsing errors**: Ensure save files are not corrupted
-3. **Memory issues with large saves**: The tool handles saves up to 10MB efficiently
-
-### Debug Mode
-
-For detailed logging, set the logging level in `main.py`:
-```python
-logging.basicConfig(level=logging.DEBUG)
+**Legacy Python Tools (Reference Only)**
+```
+├── src/parser/                    # XML parsing (reference)
+├── src/models/                    # Data models (reference) 
+├── src/analyzer/                  # Analysis logic (reference)
+└── *.py files                     # Python utilities (reference)
 ```
 
-## Game Compatibility
+## Technical Details
 
-Tested with Old World version 1.0.79004
-- Supports all DLC content
-- Works with modded games
-- Handles incomplete/in-progress games
+### Architecture Highlights
+- **Zero Build Process**: Works directly in modern browsers
+- **Client-Side Only**: No server required, all processing in JavaScript
+- **Modular Design**: Clean separation between parsing, analysis, and visualization
+- **Event-Driven**: Decoupled components communicate via event bus
+- **Performance Optimized**: Caching, lazy loading, efficient DOM updates
+
+### Data Extraction
+- **Players**: Resources, techs, laws, legitimacy, dynasty info
+- **Cities**: Production efficiency, governors, families, improvements
+- **Units**: Real combat strengths from game data, experience, promotions
+- **Timeline**: Tech discoveries, law adoption, wonders, city founding
+- **Military**: Combat effectiveness, siege capabilities, unit tiers
+
+### Browser Compatibility
+- Tested on Chrome, Firefox, Safari, Edge
+- Requires modern JavaScript (ES6+)
+- Local file reading support required
+
+## Development Status
+
+⚠️ **Active Development**: Many features are experimental or incomplete
+- Core parsing and visualization: Functional
+- Advanced features: In progress
+- UI/UX polish: Ongoing
+- Cross-browser testing: Ongoing
 
 ## Contributing
 
-Contributions are welcome! Please feel free to submit issues or pull requests.
+This project is actively evolving. Feel free to:
+- Report issues or bugs
+- Suggest features or improvements  
+- Submit pull requests
+- Share save files for testing
+
+## Game Compatibility
+
+- Tested with Old World version 1.0.79004+
+- Supports all DLC content and expansions
+- Works with modded games (may require adjustments)
+- Handles in-progress and completed games
 
 ## License
 
-MIT License - feel free to use and modify as needed.
+MIT License - free to use, modify, and distribute.
 
 ## Acknowledgments
 
 - Built for the Old World community
-- Uses game data structures from Old World by Mohawk Games
+- Game data structures from Old World by Mohawk Games
 - Special thanks to the modding community for documentation
-
-## Contact
-
-For questions or suggestions, please open an issue on GitHub.
+- Inspired by community requests for better save analysis
 
 ---
 
-**Note**: This tool is unofficial and not affiliated with Mohawk Games or the Old World development team.
+**🎮 This tool is unofficial and not affiliated with Mohawk Games or Old World.**
